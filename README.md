@@ -37,6 +37,25 @@ The VM runs in UTM on a MacBook (Apple Silicon). Two terminals are used:
    `shasum ~/Library/Containers/com.utmapp.UTM/Data/Documents/nechmmak42.utm/Data/*.qcow2`
    It must match `signature.txt`. Starting the VM changes it: evaluate a clone.
 
+## Checks
+
+Useful commands to verify the setup (inside the VM, through `ssh -p 4242`):
+
+| What | Command |
+|---|---|
+| Operating system | `cat /etc/os-release` (or `hostnamectl`) |
+| No graphical environment | `systemctl get-default` → `multi-user.target` |
+| AppArmor | `sudo aa-status` |
+| UFW and SSH services | `sudo systemctl status ufw ssh` |
+| Firewall rules (only 4242) | `sudo ufw status numbered` |
+| SSH port | `sudo ss -tunlp \| grep ssh` |
+| User groups | `groups nechmmak` |
+| Hostname | `hostname` |
+| Partitions | `lsblk` |
+| Password policy | `sudo chage -l nechmmak` and `cat /etc/security/pwquality.conf` |
+| sudo rules and logs | `sudo cat /etc/sudoers.d/42` and `sudo tail /var/log/sudo/sudo.log` |
+| Monitoring schedule | `sudo crontab -l` |
+
 ## Project description
 
 ### Choice of operating system
