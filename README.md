@@ -17,14 +17,25 @@ The machine (`nechmmak42`) runs Debian 13 (trixie, arm64) in UTM and provides:
 
 ## Instructions
 
+The VM runs in UTM on a MacBook (Apple Silicon). Two terminals are used:
+- the **UTM serial console** (small window opened by UTM), only to type the disk
+  encryption passphrase at boot;
+- the **macOS Terminal**, connected to the VM through SSH, for every other command
+  (copy-paste works there, unlike in the UTM window).
+
 1. Open UTM and start the `nechmmak42` virtual machine.
-2. Enter the disk encryption passphrase at boot (visible in the serial console window).
-3. Log in as `nechmmak`, or from the host: `ssh -p 4242 nechmmak@<vm_ip>`
-   (`hostname -I` in the VM gives the IP).
-4. The monitoring script runs automatically every 10 minutes (root crontab).
-   Run it manually with `sudo /usr/local/bin/monitoring.sh`.
-5. The disk signature in `signature.txt` is the SHA1 of the VM disk image (`.qcow2`).
-   Starting the VM after submission changes it.
+2. Type the disk encryption passphrase in the UTM serial console.
+3. In the macOS Terminal: `ssh -p 4242 nechmmak@<vm_ip>`
+   (`hostname -I` in the VM gives the IP, e.g. `192.168.64.5`).
+   Use `sudo <command>` for admin commands, or `su -` to become root (`exit` to leave).
+4. The monitoring script runs at boot (`@reboot`) and every 10 minutes (root crontab:
+   `sudo crontab -l`). Run it manually with `sudo /usr/local/bin/monitoring.sh`.
+5. Signature: the VM disk image is stored by UTM on the Mac in
+   `~/Library/Containers/com.utmapp.UTM/Data/Documents/nechmmak42.utm/Data/`
+   (`nechmmak42.utm` is the VM package, `Data/` holds the `.qcow2` virtual disk).
+   With the VM shut down, in the macOS Terminal:
+   `shasum ~/Library/Containers/com.utmapp.UTM/Data/Documents/nechmmak42.utm/Data/*.qcow2`
+   It must match `signature.txt`. Starting the VM changes it: evaluate a clone.
 
 ## Project description
 
