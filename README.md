@@ -12,7 +12,7 @@ The machine (`nechmmak42`) runs Debian 13 (trixie, arm64) in UTM and provides:
 - an encrypted disk with LVM,
 - a strict sudo and password policy,
 - an SSH server reachable only on port 4242 (root login disabled),
-- a UFW firewall with only port 4242 open,
+- a UFW firewall with only port 4242 open (plus port 80 for the WordPress bonus),
 - a `monitoring.sh` script that broadcasts system information every 10 minutes.
 
 ## Instructions
@@ -23,7 +23,7 @@ The VM runs in UTM on a MacBook (Apple Silicon). Two terminals are used:
 - the **macOS Terminal**, connected to the VM through SSH, for every other command
   (copy-paste works there, unlike in the UTM window).
 
-1. Open UTM and start the `nechmmak42` virtual machine.
+1. Open UTM and start the `nechmmak42` virtual machine (20 GB disk).
 2. Type the disk encryption passphrase in the UTM serial console.
 3. In the macOS Terminal: `ssh -p 4242 nechmmak@<vm_ip>`
    (`hostname -I` in the VM gives the IP, e.g. `192.168.64.5`).
@@ -63,9 +63,11 @@ Debian was chosen: it is recommended by the subject, very stable, well documente
 easy to set up as a server. Its drawback is older (but well tested) package versions.
 
 ### Design choices
-- **Partitioning**: guided "encrypted LVM" install. `/boot` and `/boot/efi` stay in clear
-  (the bootloader must read them); everything else lives in an encrypted LUKS volume
-  (`vda4_crypt`) containing an LVM volume group with `root`, `swap` and `home` logical volumes.
+- **Partitioning** (bonus layout, manual install on a 20 GB disk): `/boot/efi` (vda1) and `/boot`
+  (vda2) stay in clear (the bootloader must read them); everything else lives in an encrypted
+  LUKS volume (`vda3_crypt`) holding the LVM volume group `LVMGroup` with 7 logical volumes:
+  `root` /, `swap`, `home` /home, `var` /var, `srv` /srv, `tmp` /tmp, `var-log` /var/log.
+  Separating /var/log, /var and /tmp means growing logs or temporary files cannot fill `/`.
 - **Users**: user `nechmmak` belongs to the `sudo` and `user42` groups. Root login over SSH is forbidden.
 - **Sudo policy** (`/etc/sudoers.d/42`): 3 attempts max, custom error message,
   every command (input and output) logged in `/var/log/sudo`, TTY required, restricted `secure_path`.
@@ -75,6 +77,7 @@ easy to set up as a server. Its drawback is older (but well tested) package vers
   3 identical consecutive characters, no username, 7 characters different from the old password
   (rules also applied to root, except the last one).
 - **Services**: OpenSSH (port 4242), UFW, cron, AppArmor (enabled by default on Debian).
+  Bonus: lighttpd, MariaDB, PHP (WordPress) and fail2ban.
 
 ### Debian vs Rocky Linux
 | | Debian | Rocky Linux |
@@ -99,6 +102,19 @@ Both are Mandatory Access Control systems: they limit what each program may do, 
 - **VirtualBox**: free, cross-platform hypervisor, mainly for x86 machines.
 - **UTM**: macOS hypervisor based on QEMU and Apple's virtualization framework; it runs
   natively on Apple Silicon (ARM). Used here because the host is an M-series MacBook.
+
+## Bonus
+
+- **Partitions**: the 7 encrypted LVM volumes listed above (`lsblk`).
+- **WordPress** at `http://<vm_ip>/wordpress`, served only by the required stack:
+  - **lighttpd**: lightweight web server (PHP run through FastCGI with `php-cgi`);
+  - **MariaDB**: database `wordpress`, used by a dedicated user `wpuser` with rights on that database only;
+  - **PHP**: language WordPress is written in (`php-mysql`, `php-xml`).
+  - UFW also allows port **80** (HTTP) for the website.
+- **Service of my choice: fail2ban.** It watches the SSH log and bans for 10 minutes any IP that fails
+  to log in 3 times (`/etc/fail2ban/jail.local`, jail `sshd`, port 4242). Why it is useful: the server
+  is reachable over SSH, so it is the main target of brute-force attacks; fail2ban stops them
+  automatically, which completes the strong password policy. Check: `sudo fail2ban-client status sshd`.
 
 ## Resources
 
